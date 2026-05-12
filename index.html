@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TIME CHAMBER - ZENITH V6 PRO</title>
+    <style>
+        :root { 
+            --neon: #00f2ff; --fire: #ff4400; --gold: #ffd700; --green: #00ff88; --red: #ff3333;
+            --bg-grad: radial-gradient(circle at center, #0a0a2e 0%, #020205 100%);
+        }
+        body { 
+            background: var(--bg-grad); color: var(--neon); font-family: 'Segoe UI', sans-serif; 
+            display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; overflow: hidden;
+        }
+        .box { width: 850px; max-height: 95vh; padding: 30px; border: 1px solid rgba(0, 242, 255, 0.3); background: rgba(5, 5, 25, 0.98); text-align: center; border-radius: 20px; overflow-y: auto; position: relative; box-shadow: 0 0 40px rgba(0, 0, 0, 0.5); }
+        .btn { width: 100%; padding: 12px; margin: 6px 0; background: rgba(255,255,255,0.03); border: 1px solid var(--neon); color: var(--neon); cursor: pointer; font-weight: bold; border-radius: 8px; font-size: 1em; transition: 0.2s; }
+        .btn:hover:not(:disabled) { background: var(--neon); color: #000; box-shadow: 0 0 15px var(--neon); }
+        .btn:disabled { border-color: #444; color: #444; cursor: not-allowed; opacity: 0.5; }
+        
+        .nav-btn { background: var(--gold) !important; color: #000 !important; width: 48%; display: inline-block; }
+        .timer-bar { height: 10px; background: var(--neon); width: 100%; transition: width 0.1s linear; border-radius: 5px; box-shadow: 0 0 10px var(--neon); }
+        .stat-bar { display: flex; justify-content: space-between; margin-bottom: 15px; font-family: 'Courier New', monospace; font-size: 1.2em; font-weight: bold; }
+        
+        #overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: none; justify-content: center; align-items: center; z-index: 3000; background: rgba(0,0,0,0.97); flex-direction: column; text-align: center; padding: 20px; }
+        
+        .matching-container { display: flex; justify-content: space-between; gap: 10px; margin: 15px 0; }
+        .match-col { width: 48%; }
+        .match-item { padding: 10px; border: 1px dashed var(--neon); margin: 5px 0; cursor: pointer; font-size: 0.85em; border-radius: 5px; background: rgba(0, 242, 255, 0.05); }
+        .match-item.selected { background: #ff00ff; color: #fff; border-color: #fff; }
+        .match-item.done { border-color: var(--green); color: var(--green); opacity: 0.6; pointer-events: none; }
+
+        .tf-complex-area { text-align: left; background: rgba(255,255,255,0.05); padding: 15px; border-radius: 10px; margin: 10px 0; font-size: 0.9em; }
+        .tf-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #333; }
+        .tf-btns { display: flex; gap: 5px; }
+        .tf-btn { padding: 5px 10px; border: 1px solid var(--neon); background: none; color: var(--neon); cursor: pointer; border-radius: 4px; font-size: 0.8em; }
+        .tf-btn.active { background: var(--neon); color: #000; }
+
+        .shop-box { display: flex; gap: 10px; margin-top: 15px; justify-content: center; flex-wrap: wrap; }
+        .shop-item { padding: 8px 12px; border: 1px solid var(--gold); font-size: 0.85em; cursor: pointer; border-radius: 5px; color: var(--gold); background: rgba(255,215,0,0.05); }
+        .shop-diamond { color: #00f2ff; border-color: #00f2ff; }
+        
+        #btn-risk { transform: scale(0.85); width: auto !important; padding: 5px 20px !important; margin: 0 auto; transition: 0.3s; }
+        #btn-risk.active { background: var(--fire); color: #fff; box-shadow: 0 0 20px var(--fire); }
+        .wrong-list-item { border-bottom: 1px solid #444; padding: 12px 0; text-align: left; font-size: 0.9em; }
+        
+        /* CSS MỚI CHO PHẦN XEM LẠI */
+        .history-card { background: rgba(255,255,255,0.03); border: 1px solid #444; border-radius: 10px; padding: 15px; margin-bottom: 15px; text-align: left; }
+        .history-q { font-weight: bold; color: var(--neon); margin-bottom: 8px; display: block; }
+        .history-detail { font-size: 0.85em; line-height: 1.6; }
+        .tag-correct { color: var(--green); font-weight: bold; }
+        .tag-wrong { color: var(--red); font-weight: bold; }
+        .match-review-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; background: rgba(0,0,0,0.3); padding: 8px; border-radius: 5px; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+<div id="overlay"></div>
+
+<div class="box">
+    <div id="m1" class="screen">
+        <h1 style="font-size: 3.5em; letter-spacing: 8px; margin-bottom: 5px;">TIME CHAMBER</h1>
+        <p style="color: var(--gold); letter-spacing: 2px; font-weight: bold;">HÀNH TRÌNH VĂN MINH</p>
+        <button class="btn" onclick="initAudio(); showScreen('m_guide')" style="background:var(--neon); color:#000; margin-top: 35px; height: 55px; font-size: 1.2em;">KÍCH HOẠT HỆ THỐNG</button>
+    </div>
+
+    <div id="m_guide" class="screen" style="display:none">
+        <h2 style="color: var(--gold);">📜 HƯỚNG DẪN TRUY XUẤT</h2>
+        <div style="text-align: left; background: rgba(255,255,255,0.05); padding: 25px; border-radius: 15px; line-height: 1.8; font-size: 1em; color: #eee;">
+            • ❤️ <b>Mạng (Sinh mệnh):</b> Mỗi cấp độ sẽ cấp một số lượng ❤️ nhất định.<br>
+            • 💎 <b>Mảnh thời gian:</b> Dùng để <b>Hồi sinh (2💎)</b> hoặc <b>Bỏ qua Boss (1💎)</b>.<br>
+            • ❄️ <b>Đóng băng (500 PTS):</b> Dừng thời gian đếm ngược.<br>
+            • 🛡️ <b>Khiên (1000 PTS):</b> Bảo vệ khỏi 1 lần sai.<br>
+            • 🌓 <b>50/50 (900 PTS):</b> Loại bỏ 2 đáp án sai.<br>
+            • ⚡ <b>Rủi ro:</b> Nhận <b>X3 PTS</b>, nhưng nếu sai sẽ <b>Mất sạch mạng</b>.<br>
+            • 🔨 <b>Gợi ý:</b> Sử dụng búa để mở manh mối.<br>
+            • 💎 <b>Kiếm kim cương:</b> kiếm kim cương bằng cách trả lời đúng liên tiếp 6 câu hỏi chế độ thám hiểm/ 4 câu chế độ chiến binh/ 3 câu chế độ tử thù.
+        </div>
+        <button class="btn" onclick="showScreen('m2')" style="margin-top:20px;">BẮT ĐẦU</button>
+    </div>
+
+    <div id="m2" class="screen" style="display:none">
+        <h3>CHỌN CẤP ĐỘ THỬ THÁCH</h3>
+        <button class="btn" onclick="startGame(3, 'easy')">THÁM HIỂM (3 ❤️)</button>
+        <button class="btn" onclick="startGame(3, 'medium')">CHIẾN BINH (3 ❤️)</button>
+        <button class="btn" onclick="startGame(5, 'hard')">TỬ THÙ / BOSS (5 ❤️)</button>
+    </div>
+
+    <div id="m3" class="screen" style="display:none">
+        <div class="stat-bar">
+            <span id="txt-hp"></span>
+            <span id="txt-shard" style="color:var(--gold)">💎: 0</span>
+            <span id="txt-score" style="color:var(--neon)">PTS: 0</span>
+        </div>
+        <div id="timer-bar" class="timer-bar"></div>
+        
+        <div id="risk-zone" style="margin: 10px 0;">
+            <button class="btn" id="btn-risk" onclick="toggleRisk()" style="border-color:var(--fire); color:var(--fire); font-size:0.75em;">⚡ GẤP ĐÔI RỦI RO (X3 PTS)</button>
+        </div>
+
+        <p id="txt-q" style="font-size: 1.2em; min-height: 60px; margin: 15px 0; line-height: 1.4; color: #fff;"></p>
+        <div id="game-area"></div>
+        
+        <div id="hint-display" style="color: var(--gold); margin-top: 10px; font-style: italic; display:none; background:rgba(255,215,0,0.1); padding:10px; border-radius: 5px; font-size: 0.9em; text-align: left;"></div>
+
+        <div class="shop-box">
+            <div class="shop-item" onclick="buyItem('freeze')">❄️ 500</div>
+            <div class="shop-item" onclick="buyItem('shield')">🛡️ 1000</div>
+            <div class="shop-item" onclick="buyItem('half')">🌓 900</div>
+            <div class="shop-item shop-diamond" onclick="useDiamond('revive')">❤️ Hồi sinh (2💎)</div>
+            <div class="shop-item shop-diamond" id="btn-skip-boss" onclick="useDiamond('skip')" style="display:none">⏭️ Bỏ qua (1💎)</div>
+            <button class="btn" id="btn-hint-main" onclick="useHint()" style="width:100px; margin:0; border-color:var(--gold); color:var(--gold); font-size:1em;">🔨 (5)</button>
+        </div>
+        <div id="status-effect" style="font-size:0.85em; color:var(--gold); margin-top:10px; height: 20px; font-weight: bold;"></div>
+    </div>
+
+    <div id="m4" class="screen" style="display:none">
+        <h2 id="end-title" style="letter-spacing: 4px;">KẾT THÚC</h2>
+        <div id="res-score" style="font-size: 3em; color: var(--gold); font-weight: bold;">0</div>
+        
+        <h3 style="color:var(--neon); margin-top:20px; border-bottom: 1px solid var(--neon); padding-bottom:5px;">NHẬT KÝ TRUY XUẤT</h3>
+        <div id="history-box" style="max-height: 350px; overflow-y: auto; margin-bottom: 20px; padding: 10px; border: 1px solid #333; background: rgba(0,0,0,0.3); border-radius: 10px;"></div>
+
+        <div id="review-section" style="text-align: left; background: rgba(255,255,255,0.05); padding: 20px; border-radius: 15px; margin: 20px 0; border: 1px solid #333;">
+            <div id="wrong-summary" style="font-weight:bold; color:var(--red); font-size: 1.1em; margin-bottom: 10px;"></div>
+            <div id="wrong-list-box" style="max-height: 100px; overflow-y: auto; display:none;"></div>
+            <p id="study-advice" style="color: var(--neon); font-weight:bold; margin-top: 15px;"></p>
+        </div>
+        <div id="nav-options" style="display: flex; justify-content: space-between; gap: 10px;"></div>
+        <button class="btn" onclick="location.reload()" style="margin-top:15px; background: #222;">TRỞ VỀ MENU</button>
+    </div>
+</div>
+
+<script>
+let audioCtx, bgmGain;
+
+function initAudio() { 
+    if (audioCtx) return;
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)(); 
+    startAmbientBGM(); 
+}
+
+function startAmbientBGM() {
+    bgmGain = audioCtx.createGain();
+    bgmGain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    bgmGain.connect(audioCtx.destination);
+    const baseScale = [261.63, 329.63, 392.00, 493.88];
+    setInterval(() => {
+        let t = audioCtx.currentTime;
+        baseScale.forEach((f, i) => {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, t + i * 2.5);
+            g.gain.setValueAtTime(0, t + i * 2.5);
+            g.gain.linearRampToValueAtTime(0.05, t + i * 2.5 + 3);
+            g.gain.linearRampToValueAtTime(0, t + i * 2.5 + 6);
+            osc.connect(g); g.connect(bgmGain);
+            osc.start(t + i * 2.5); osc.stop(t + i * 2.5 + 6);
+        });
+    }, 10000);
+}
+
+function playWin() {
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(523.25, now);
+    osc.frequency.exponentialRampToValueAtTime(1046.50, now + 0.15);
+    g.gain.setValueAtTime(0.3, now);
+    g.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(); osc.stop(now + 0.3);
+}
+
+function playLose() {
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(180, now);
+    osc.frequency.linearRampToValueAtTime(60, now + 0.45);
+    g.gain.setValueAtTime(0.2, now);
+    g.gain.linearRampToValueAtTime(0.01, now + 0.5);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(); osc.stop(now + 0.5);
+}
+
+const db = {
+    easy: [
+        {q: "Quốc hiệu nước ta thời vua Hùng là gì?", a: ["Âu Lạc", "Văn Lang", "Đại Việt", "Vạn Xuân"], c: 1, hints: ["Đây là quốc hiệu đầu tiên.", "Nhà nước đặt đô ở Phong Châu.", "Tên gọi gắn liền với truyền thuyết Hùng Vương.", "Có 15 bộ hợp thành.", "Tên gọi kết thúc bằng chữ Lang."]},
+        {q: "Cây lương thực quan trọng nhất của cư dân ĐNA cổ?", a: ["Ngô", "Lúa mì", "Lúa nước", "Khoai"], c: 2, hints: ["Sản phẩm gắn với nền văn minh nông nghiệp.", "Cần nhiều nước và khí hậu nóng ẩm.", "Được thuần hóa từ cỏ dại.", "Là lương thực chính trong bữa ăn người Việt.", "Cây lúa mọc dưới nước."]},
+        {q: "Ngô Quyền thắng quân Nam Hán năm nào?", a: ["938", "931", "981", "1010"], c: 0, hints: ["Kết thúc 1000 năm Bắc thuộc.", "Sử dụng chiến thuật cắm cọc.", "Diễn ra trên sông Bạch Đằng.", "Năm mậu tuất thế kỷ 10.", "Con số bắt đầu bằng 9 và kết thúc bằng 8."]},
+        {type: "TF", q: "Văn minh Đông Sơn phát triển dựa trên nền tảng luyện kim đồng?", a: ["Đúng", "Sai"], c: 0, hints: ["Gắn liền với thời kỳ đồ đồng.", "Trống đồng là vật tiêu biểu.", "Đạt trình độ kỹ thuật rất cao.", "Sử dụng khuôn đúc bằng đất sét.", "Đồng là nguyên liệu chủ đạo."]},
+        {type: "FILL", q: "Kinh đô nhà Lý ban đầu đặt tại Hoa Lư, sau đó dời về ____.", a: ["Thăng Long", "Cổ Loa", "Đại La"], c: 0, hints: ["Nơi rồng bay lên.", "Ngày nay là thủ đô Hà Nội.", "Được vua Lý Thái Tổ chọn.", "Vị trí trung tâm đất trời.", "Có tên cũ là Đại La."]},
+        {q: "Vua nào ban hành Chiếu dời đô?", a: ["Lý Thái Tổ", "Trần Hưng Đạo", "Lê Lợi", "Quang Trung"], c: 0, hints: ["Người sáng lập nhà Lý.", "Tên thật là Lý Công Uẩn.", "Lên ngôi năm 1009.", "Dời đô năm 1010.", "Vị vua đầu tiên nhà Hậu Lý."]},
+        {q: "Vương quốc Chăm-pa nằm ở khu vực nào của Việt Nam ngày nay?", a: ["Bắc Bộ", "Trung Bộ", "Nam Bộ", "Tây Nguyên"], c: 1, hints: ["Nơi có nhiều tháp cổ.", "Dải đất ven biển miền trung.", "Vùng đất của văn hóa Sa Huỳnh.", "Kéo dài từ Quảng Bình đến Bình Thuận.", "Miền Trung Việt Nam."]},
+        {q: "Bộ luật thành văn đầu tiên của nước ta là gì?", a: ["Hồng Đức", "Hình Thư", "Gia Long", "Quốc triều hình luật"], c: 1, hints: ["Ban hành thời nhà Lý.", "Năm 1042.", "Vua Lý Thái Tông cho soạn thảo.", "Thay thế cho luật pháp truyền miệng.", "Chữ 'Hình' đứng đầu tên luật."]},
+        {q: "Cư dân ĐNA cổ chủ yếu tiếp nhận tôn giáo nào từ Ấn Độ sớm nhất?", a: ["Thiên Chúa", "Hồi giáo", "Phật giáo và Ấn giáo", "Đạo giáo"], c: 2, hints: ["Tôn giáo có nguồn gốc từ Nepal/Ấn Độ.", "Thần Shiva và Phật Thích Ca được thờ phụng.", "Gắn liền với văn hóa Phạn ngữ.", "Ảnh hưởng đến kiến trúc chùa tháp.", "Sự kết hợp của Phật và Ấn giáo."]},
+        {q: "Trận Ngọc Hồi - Đống Đa đại thắng năm nào?", a: ["1789", "1788", "1427", "938"], c: 0, hints: ["Đánh bại 29 vạn quân Thanh.", "Vào dịp Tết Nguyên Đán.", "Vua Quang Trung chỉ huy.", "Cuối thế kỷ 18.", "Số cuối là 9."]},
+        {q: "Tết Nguyên Đán tính theo lịch nào?", a: ["Dương lịch", "Âm lịch", "Lịch Maya", "Lịch Hồi"], c: 1, hints: ["Dựa trên chu kỳ mặt trăng.", "Lịch truyền thống Á Đông.", "Còn gọi là lịch Ta.", "Tháng có 29 hoặc 30 ngày.", "Lịch Âm."]},
+        {q: "Cảng thị sầm uất nhất miền Trung thời cổ - trung đại là?", a: ["Hội An", "Thị Nại", "Đà Nẵng", "Vân Đồn"], c: 0, hints: ["Nằm bên sông Thu Bồn.", "Di sản văn hóa thế giới hiện nay.", "Từng là nơi thương nhân Nhật, Hoa ghé thăm.", "Thuộc tỉnh Quảng Nam.", "Phố cổ nổi tiếng."]},
+        {type: "TF_COMPLEX", q: "Đọc dữ liệu: 'Nông nghiệp lúa nước là phương thức sản xuất chính của cư dân Đông Nam Á cổ đại. Việc canh tác cần sự hợp tác trị thủy và làm thủy lợi. Từ đó, cộng đồng làng xã được hình thành chặt chẽ. Các lễ hội thường gắn liền với chu kỳ nông nghiệp. Tín ngưỡng phồn thực cũng phát triển từ nhu cầu cầu mong mùa màng bội thu.'", items: ["Nông nghiệp lúa nước không cần thủy lợi.", "Làng xã hình thành từ nhu cầu trị thủy.", "Lễ hội gắn liền với hoạt động săn bắn.", "Tín ngưỡng phồn thực cầu mong mùa màng."], c: [false, true, false, true], hints: ["Đọc kỹ câu thứ 2 về thủy lợi.", "Xem câu thứ 3 về làng xã.", "Đối chiếu câu 4 về lễ hội.", "Xác nhận câu cuối về tín ngưỡng.", "Lúa nước luôn cần nước."]},
+        {type: "TF_COMPLEX", q: "Đọc dữ liệu: 'Nhà nước Văn Lang đứng đầu là Hùng Vương, giúp việc có các Lạc hầu, Lạc tướng. Cả nước chia làm 15 bộ. Đứng đầu các bộ là Lạc tướng. Dưới bộ là các chiềng, chạ, đứng đầu là Bồ chính. Xã hội đã có sự phân hóa nhưng còn đơn giản.'", items: ["Vua Hùng là người đứng đầu nhà nước.", "Cả nước Văn Lang chia làm 15 bộ.", "Lạc tướng đứng đầu các bộ.", "Bồ chính đứng đầu các chiềng chạ."], c: [true, true, true, true], hints: ["Xem dòng đầu về Vua Hùng.", "Kiểm tra số lượng 15 bộ.", "Xác nhận chức danh đứng đầu bộ.", "Đối chiếu chức danh đứng đầu chiềng chạ.", "Đoạn văn ghi 15 bộ."]},
+        {type: "TF_COMPLEX", q: "Đọc dữ liệu: 'Văn minh Đông Sơn tồn tại trong khoảng thế kỷ VII TCN đến thế kỷ I - II sau CN. Trống đồng Đông Sơn là biểu tượng cao nhất cho trình độ đúc đồng. Cư dân có tục nhuộm răng, ăn trầu, xăm mình. Nhà ở chủ yếu là nhà sàn. Trang phục đa dạng như khố, váy.'", items: ["Văn minh Đông Sơn bắt đầu từ TK VII TCN.", "Trống đồng là biểu tượng của cư dân.", "Người Đông Sơn không có tục ăn trầu.", "Nhà sàn là kiểu nhà phổ biến."], c: [true, true, false, true], hints: ["Kiểm tra mốc thời gian TK VII TCN.", "Xác nhận vật biểu tượng.", "Kiểm tra chi tiết ăn trầu.", "Xem lại kiểu nhà ở.", "Ăn trầu là tục cổ."]},
+        {type: "MATCH_EXP", q: "Nối các thành tựu văn minh với quốc gia/vùng miền tương ứng:", left: ["Trống đồng", "Tháp Chàm", "Chữ Phạn", "Nhà sàn"], right: ["Đông Sơn", "Champa", "Ấn Độ ảnh hưởng", "Cư dân ĐNA"], c: {0:0, 1:1, 2:2, 3:3}, hints: ["Trống gắn với miền Bắc Việt Nam.", "Tháp xây bằng gạch đỏ.", "Hệ chữ viết cổ của Ấn Độ.", "Nhà tránh thú dữ và ngập lụt.", "Nối theo đặc điểm văn hóa."]},
+        {type: "MATCH_EXP", q: "Nối tên các vị anh hùng với chiến công hiển hách:", left: ["Ngô Quyền", "Lý Nam Đế", "Triệu Quang Phục", "An Dương Vương"], right: ["Bạch Đằng 938", "Lập nước Vạn Xuân", "Đầm Dạ Trạch", "Thành Cổ Loa"], c: {0:0, 1:1, 2:2, 3:3}, hints: ["Chiến thắng trên sông.", "Xưng đế đầu tiên.", "Đánh du kích ở đầm lầy.", "Nỏ thần và thành ốc.", "Nối nhân vật với sự kiện."]},
+        {type: "MATCH_EXP", q: "Nối các lễ hội với ý nghĩa tương ứng:", left: ["Lễ Tịch điền", "Lễ hội Đền Hùng", "Lễ hội chùa Hương", "Tết Nguyên Đán"], right: ["Khuyến khích nông nghiệp", "Nhớ ơn tổ tiên", "Tín ngưỡng Phật giáo", "Chào đón năm mới"], c: {0:0, 1:1, 2:2, 3:3}, hints: ["Vua trực tiếp đi cày.", "Giỗ tổ mùng 10 tháng 3.", "Đi hội hang động.", "Kết thúc một chu kỳ năm.", "Nối hội với mục đích."]}
+    ],
+    medium: [
+        {q: "Cảng thị quan trọng nhất của vương quốc Champa, cửa ngõ giao thương quốc tế là?", a: ["Vân Đồn", "Thị Nại", "Hội An", "Lạch Trường"], c: 1, hints: ["Cảng nằm ở Bình Định.", "Nơi xuất phát của 'Con đường tơ lụa trên biển'.", "Gần kinh đô Vijaya.", "Tên gọi có chữ 'Thị'.", "Thị Nại."]},
+        {q: "Lễ hội nào tiêu biểu cho nông nghiệp lúa nước?", a: ["Lễ xuống đồng", "Lễ Noel", "Lễ Phục sinh", "Lễ Halloween"], c: 0, hints: ["Bắt đầu vụ mùa mới.", "Gắn với con trâu và đường cày.", "Cầu mong mưa thuận gió hòa.", "Diễn ra ngoài ruộng.", "Lễ xuống đồng."]},
+        {q: "Triều đại nào đánh bại quân Nguyên Mông 3 lần?", a: ["Nhà Lý", "Nhà Trần", "Nhà Lê", "Nhà Nguyễn"], c: 1, hints: ["Thế kỷ 13.", "Gắn với hào khí Đông A.", "Vua Trần Nhân Tông.", "Hưng Đạo Vương chỉ huy.", "Nhà Trần."]},
+        {q: "Chữ viết Chăm cổ có nguồn gốc từ hệ chữ nào?", a: ["Chữ Hán", "Chữ Phạn", "Chữ Latin", "Chữ Nôm"], c: 1, hints: ["Hệ chữ của Ấn Độ.", "Được tiếp nhận qua đường biển.", "Dùng để khắc trên bia đá.", "Ảnh hưởng của văn hóa Hindu.", "Chữ Phạn."]},
+        {q: "Trận Rạch Gầm - Xoài Mút chống quân nào?", a: ["Quân Thanh", "Quân Xiêm", "Quân Minh", "Quân Tống"], c: 1, hints: ["Năm 1785.", "Chống quân đến từ Thái Lan.", "Diễn ra tại Tiền Giang.", "Nguyễn Huệ chỉ huy.", "Quân Xiêm."]},
+        {q: "Tôn giáo nào giữ vai trò chủ đạo trong đời sống tinh thần cư dân ĐNA thời cổ đại?", a: ["Hồi giáo", "Tín ngưỡng bản địa", "Kitô giáo", "Ấn Độ giáo"], c: 1, hints: ["Thờ cúng tổ tiên.", "Thờ thần tự nhiên (đa thần).", "Có trước khi tôn giáo ngoại lai đến.", "Cốt lõi của văn hóa dân gian.", "Tín ngưỡng bản địa."]},
+        {q: "Khu di tích nào là trung tâm tôn giáo quan trọng nhất của vương quốc Champa?", a: ["Mỹ Sơn", "Po Nagar", "Đồng Dương", "Trà Kiệu"], c: 0, hints: ["Thánh địa của vương quốc.", "Nằm ở Quảng Nam.", "Thờ các vị thần Hindu.", "Có quần thể tháp gạch đồ sộ.", "Mỹ Sơn."]},
+        {q: "Nền văn hóa nào là tiền thân trực tiếp của văn minh Phù Nam?", a: ["Sa Huỳnh", "Đồng Nai", "Óc Eo", "Tiền Óc Eo"], c: 3, hints: ["Giai đoạn trước Óc Eo.", "Phát triển ở vùng Nam Bộ.", "Chứng tích giao lưu sớm.", "Tiền... (tên di chỉ).", "Tiền Óc Eo."]},
+        {q: "Dưới thời vua nào, Đại Việt trở thành cường quốc mạnh nhất khu vực ĐNA (thế kỷ XV)?", a: ["Lý Thánh Tông", "Trần Nhân Tông", "Lê Thánh Tông", "Quang Trung"], c: 2, hints: ["Vua trị vì lâu nhất nhà Hậu Lê.", "Hiệu là Hồng Đức.", "Soạn bản đồ Hồng Đức.", "Đưa Nho giáo lên vị trí độc tôn.", "Lê Thánh Tông."]},
+        {q: "Chế độ quân chủ thời Lê sơ được gọi là gì?", a: ["Quân chủ sơ khai", "Quân chủ quan liêu", "Quân chủ chuyên chế tập quyền cao độ", "Quân chủ quý tộc"], c: 2, hints: ["Mọi quyền lực tập trung vào tay vua.", "Hệ thống hành chính chặt chẽ.", "Xóa bỏ các tiểu quốc của quý tộc.", "Vua trực tiếp điều hành các bộ.", "Chuyên chế tập quyền."]},
+        {q: "Đặc điểm chung của các quốc gia cổ ở Đông Nam Á là gì?", a: ["Đều nằm ven biển", "Chịu ảnh hưởng văn hóa Ấn Độ/Trung Hoa", "Chỉ làm nông nghiệp", "Sử dụng chữ Latin"], c: 1, hints: ["Vị trí ngã tư đường giao thông.", "Tiếp nhận tôn giáo và chữ viết ngoại lai.", "Sự dung hợp văn hóa.", "Ấn Độ và Trung Hoa là hai nguồn lớn.", "Giao thoa văn hóa."]},
+        {type: "TF_COMPLEX", q: "Đọc dữ liệu: 'Nho giáo thời Lê sơ được nâng lên vị trí độc tôn, trở thành hệ tư tưởng chính thống của nhà nước. Phật giáo và Đạo giáo bị hạn chế. Giáo dục thi cử phát triển mạnh mẽ để tuyển chọn nhân tài. Bia Tiến sĩ được dựng ở Văn Miếu để vinh danh những người đỗ đạt. Điều này giúp củng cố bộ máy cai trị tập quyền.'", items: ["Phật giáo vẫn giữ vị trí độc tôn.", "Bia Tiến sĩ được dựng ở Văn Miếu.", "Nho giáo là hệ tư tưởng chính thống.", "Giáo dục thi cử bị xem nhẹ."], c: [false, true, true, false], hints: ["Kiểm tra vị thế Nho giáo.", "Xác nhận nơi dựng bia Tiến sĩ.", "Xem lại vai trò Phật giáo.", "Đối chiếu ý về giáo dục.", "Nho giáo độc tôn."]},
+        {type: "TF_COMPLEX", q: "Đọc dữ liệu: 'Kinh tế thời Lê sơ phát triển ổn định nhờ chính sách quân điền và khuyến nông. Nghề thủ công mỹ nghệ như gốm Chu Đậu, dệt vải phát triển. Thương mại cũng có bước tiến với các chợ làng và giao thương quốc tế. Tuy nhiên, nhà nước thi hành chính sách ức thương để bảo vệ nông nghiệp.'", items: ["Chế độ quân điền giúp ổn định nông nghiệp.", "Gốm Chu Đậu là sản phẩm thủ công nổi tiếng.", "Nhà nước khuyến khích giao thương tự do.", "Chính sách ức thương nhằm bảo vệ nông nghiệp."], c: [true, true, false, true], hints: ["Xác nhận chính sách quân điền.", "Kiểm tra tên loại gốm.", "Xem kỹ chính sách ức thương.", "Đối chiếu mục đích bảo vệ nông nghiệp.", "Ức thương là hạn chế buôn bán."]},
+        {type: "TF_COMPLEX", q: "Đọc dữ liệu: 'Cuộc kháng chiến chống quân Minh do Lê Lợi lãnh đạo kéo dài 10 năm. Nghĩa quân Lam Sơn từ miền núi Thanh Hóa đã giải phóng cả nước. Nguyễn Trãi soạn Bình Ngô Đại Cáo để tuyên bố độc lập. Nhà Lê sơ được thành lập năm 1428. Đây là thời kỳ phát triển rực rỡ của chế độ phong kiến.'", items: ["Kháng chiến chống quân Minh kéo dài 10 năm.", "Nghĩa quân khởi nghĩa tại vùng đồng bằng Bắc Bộ.", "Nguyễn Trãi soạn Hịch Tướng Sĩ.", "Nhà Lê sơ thành lập năm 1428."], c: [true, false, false, true], hints: ["Kiểm tra thời gian 10 năm.", "Xác nhận địa bàn Thanh Hóa.", "Xem lại tác giả Bình Ngô Đại Cáo.", "Đối chiếu năm thành lập 1428.", "Khởi nghĩa Lam Sơn ở Thanh Hóa."]},
+        {type: "MATCH_EXP", q: "Nối các chức quan thời Lê sơ với nhiệm vụ tương ứng:", left: ["Ngự sử đài", "Hàn lâm viện", "Lục bộ", "Lục tự"], right: ["Giám sát quan lại", "Soạn thảo văn thư", "Cơ quan hành chính cao nhất", "Phụ trách nghi lễ, hậu cần"], c: {0:0, 1:1, 2:2, 3:3}, hints: ["Cơ quan can gián, kiểm tra.", "Nơi các nhà nho soạn chiếu chỉ.", "Gồm 6 bộ (Lại, Hộ, Lễ, Binh, Hình, Công).", "Các cơ quan giúp việc hành chính.", "Nối quan với việc."]},
+        {type: "MATCH_EXP", q: "Nối các tác phẩm với tác giả tiêu biểu thời Lê sơ:", left: ["Bình Ngô Đại Cáo", "Đại Việt Sử Ký Toàn Thư", "Hồng Đức Bản Đồ", "Quốc âm thi tập"], right: ["Nguyễn Trãi", "Ngô Sĩ Liên", "Lê Thánh Tông", "Nguyễn Trãi"], c: {0:0, 1:1, 2:2, 3:0}, hints: ["Bản tuyên ngôn độc lập thứ 2.", "Bộ quốc sử đầy đủ nhất.", "Bản đồ đầu tiên của quốc gia.", "Tập thơ Nôm nổi tiếng.", "Nguyễn Trãi có 2 tác phẩm ở đây."]},
+        {type: "MATCH_EXP", q: "Nối các di tích với vương quốc tương ứng:", left: ["Chùa Một Cột", "Thánh địa Mỹ Sơn", "Thành nhà Hồ", "Đền Angkor"], right: ["Đại Việt (Lý)", "Champa", "Đại Ngu (Hồ)", "Chân Lạp"], c: {0:0, 1:1, 2:2, 3:3}, hints: ["Xây trên một cột đá.", "Di tích tháp gạch miền Trung.", "Xây bằng đá khối ở Thanh Hóa.", "Kỳ quan của người Campuchia.", "Nối tháp/chùa với nước."]}
+    ],
+    hard: [
+        {q: "Ai soạn bộ 'Đại Việt Sử Ký' năm 1272?", a: ["Lê Văn Hưu", "Ngô Sĩ Liên", "Phan Huy Chú", "Lê Quý Đôn"], c: 0, hints: ["Nhà sử học thời Trần.", "Bộ sử đầu tiên của nước ta.", "Viết về thời kỳ từ Triệu Đà đến Lý Thần Tông.", "Tên có chữ 'Hưu'.", "Lê Văn Hưu."]},
+        {q: "Văn minh Phù Nam suy vong do quốc gia nào xâm chiếm?", a: ["Đại Việt", "Chân Lạp", "Champa", "Sukhothai"], c: 1, hints: ["Quốc gia láng giềng ở phía Bắc.", "Tổ tiên của người Campuchia ngày nay.", "Một quốc gia nông nghiệp nội địa.", "Xâm chiếm vào thế kỷ 6-7.", "Chân Lạp."]},
+        {q: "Thành nhà Hồ xây bằng vật liệu gì đặc biệt nhất?", a: ["Gạch nung", "Đá khối khổng lồ không chất kết dính", "Gỗ quý", "Đất nện"], c: 1, hints: ["Vật liệu rất nặng.", "Kỹ thuật mài phẳng và xếp khít.", "Tồn tại hơn 600 năm.", "Di sản thế giới tại Thanh Hóa.", "Đá khối."]},
+        {q: "Hệ thống kênh đào của văn minh Phù Nam tập trung nhất ở đâu?", a: ["An Giang", "Cà Mau", "Sóc Trăng", "Trà Vinh"], c: 0, hints: ["Vùng đất Bảy Núi.", "Nơi có di chỉ Óc Eo.", "Phát triển thương mại đường thủy.", "Tỉnh giáp biên giới Campuchia.", "An Giang."]},
+        {q: "BOSS: Điểm khác biệt lớn nhất giữa Nho giáo thời Trần và Nho giáo thời Lê Sơ là gì?", a: ["Tính chất bình dân", "Tính chất độc tôn", "Sự bài trừ Phật giáo", "Hệ thống thi cử"], c: 1, hints: ["Sự ưu tiên của nhà nước.", "Thời Trần là 'Tam giáo đồng nguyên'.", "Thời Lê sơ chỉ có một vị trí duy nhất.", "Loại bỏ ảnh hưởng của đạo khác.", "Tính chất độc tôn."]},
+        {q: "BOSS: Di vật minh chứng giao lưu của Phù Nam với Đế quốc La Mã cổ đại là gì?", a: ["Đồng tiền vàng La Mã", "Tượng thần Zeus", "Kính viễn vọng", "La bàn"], c: 0, hints: ["Vật phẩm bằng kim loại quý.", "Có hình hoàng đế Antoninus Pius.", "Tìm thấy tại Óc Eo.", "Chứng tỏ giao thương tầm thế giới.", "Đồng tiền vàng."]},
+        {q: "BOSS: 'Thiên cổ hùng văn' là danh xưng dành cho tác phẩm nào?", a: ["Hịch Tướng Sĩ", "Bình Ngô Đại Cáo", "Sông núi nước Nam", "Chiếu dời đô"], c: 1, hints: ["Bản cáo trạng tội ác quân Minh.", "Tác phẩm của Nguyễn Trãi.", "Viết năm 1428.", "Tổng kết cuộc khởi nghĩa Lam Sơn.", "Bình Ngô Đại Cáo."]},
+        {q: "BOSS: Đặc trưng lớn nhất của kiến trúc tháp Champa so với kiến trúc chùa Đại Việt là gì?", a: ["Xây bằng gạch không lộ mạch", "Xây bằng gỗ quý", "Mái cong rồng phượng", "Có nhiều tượng Phật"], c: 0, hints: ["Kỹ thuật mài chập.", "Chất kết dính thảo mộc.", "Màu gạch đỏ rực.", "Khối tháp vút cao.", "Xây bằng gạch."]},
+        {q: "BOSS: Tư tưởng chính trị trọng tâm của văn minh Đại Việt thời Lê Sơ là?", a: ["Nhân nghĩa", "Pháp trị", "Vô vi", "Lục súc"], c: 0, hints: ["Lấy dân làm gốc.", "Cốt lõi trong triết lý Nguyễn Trãi.", "Làm việc vì lợi ích của dân.", "Trừng phạt kẻ ác để cứu dân.", "Nhân nghĩa."]},
+        {q: "BOSS: Yếu tố nào giữ vai trò 'hồn cốt' giúp văn minh Đông Nam Á không bị đồng hóa?", a: ["Tín ngưỡng bản địa", "Chữ viết Hán", "Hệ thống luật pháp", "Kỹ thuật quân sự"], c: 0, hints: ["Sức sống từ làng xã.", "Văn hóa dân gian bền bỉ.", "Tiếp biến chứ không hòa tan.", "Nền tảng tinh thần xa xưa.", "Tín ngưỡng bản địa."]},
+        {q: "BOSS: Vua Trần Nhân Tông sáng lập Thiền phái Trúc Lâm dựa trên tinh thần cốt lõi nào?", a: ["Thoát thế cục", "Nhập thế và tự lực", "Khổ hạnh cực đoan", "Chỉ dành cho quý tộc"], c: 1, hints: ["Đạo gắn liền với đời.", "Phật ở tại tâm.", "Không cần rời xa thế giới.", "Xây dựng quốc gia tự cường.", "Nhập thế."]},
+        {q: "BOSS: Kế sách 'Tiên phát chế nhân' của Lý Thường Kiệt năm 1075 mang tính chất gì?", a: ["Xâm lược", "Phòng thủ tích cực", "Cầu hòa", "Áp đặt tôn giáo"], c: 1, hints: ["Đánh để tự vệ.", "Tấn công trước để chặn thế giặc.", "Đánh vào các căn cứ Ung Châu.", "Phá hủy sự chuẩn bị của quân Tống.", "Phòng thủ tích cực."]},
+        {type: "TF_COMPLEX", q: "Đọc dữ liệu: 'Văn minh Phù Nam hình thành trên cơ sở văn hóa tiền Óc Eo. Cư dân giỏi nghề buôn bán bằng đường biển, kết nối từ Ấn Độ đến Trung Hoa. Nhà ở là kiểu nhà sàn gỗ trên mặt nước. Tôn giáo chủ yếu là Ấn Độ giáo và Phật giáo. Hệ thống kênh đào chằng chịt vừa phục vụ nông nghiệp vừa là đường giao thông quan trọng.'", items: ["Văn minh Phù Nam không có quan hệ thương mại biển.", "Nhà sàn gỗ là kiểu kiến trúc phổ biến.", "Hệ thống kênh đào chỉ dùng cho tưới tiêu nông nghiệp.", "Ấn Độ giáo và Phật giáo cùng tồn tại."], c: [false, true, false, true], hints: ["Kiểm tra thông tin thương mại biển.", "Xác nhận kiểu nhà ở.", "Xem kỹ công dụng của kênh đào.", "Đối chiếu thông tin tôn giáo.", "Kênh đào còn là đường giao thông."]},
+        {type: "TF_COMPLEX", q: "Đọc dữ liệu: 'Nghệ thuật kiến trúc thời Lý - Trần đạt trình độ cao với các công trình chùa tháp. Chùa Một Cột, tháp Phổ Minh là những ví dụ điển hình. Điêu khắc tinh tế với hình tượng con rồng thời Lý mình trơn, uốn lượn mềm mại. Gốm sứ thời kỳ này có men ngọc, men trắng rất thanh tao. Nghệ thuật biểu diễn như múa rối nước cũng ra đời.'", items: ["Con rồng thời Lý có hình dáng mềm mại, mình trơn.", "Múa rối nước phát triển từ thời kỳ này.", "Gốm thời Lý - Trần chỉ có men nâu độc nhất.", "Tháp Phổ Minh là công trình thời Hậu Lê."], c: [true, true, false, false], hints: ["Xác nhận đặc điểm rồng Lý.", "Kiểm tra nguồn gốc múa rối nước.", "Xem lại các loại men gốm.", "Đối chiếu thời đại tháp Phổ Minh.", "Tháp Phổ Minh thời Trần."]},
+        {type: "TF_COMPLEX", q: "Đọc dữ liệu: 'Quân đội thời Lê sơ được tổ chức theo chế độ Ngụ binh ư nông. Quân đội chia làm hai loại: quân triều đình và quân địa phương. Nhà nước chú trọng trang bị vũ khí như súng thần cơ, hỏa hổ. Việc luyện tập quân sự diễn ra thường xuyên. Lực lượng thủy quân và tượng binh cũng rất mạnh mẽ.'", items: ["Chế độ Ngụ binh ư nông được áp dụng.", "Quân đội chỉ gồm quân địa phương.", "Súng thần cơ là vũ khí mới được trang bị.", "Thủy quân không được chú trọng phát triển."], c: [true, false, true, false], hints: ["Xác nhận chế độ Ngụ binh ư nông.", "Kiểm tra các loại quân đội.", "Xác nhận tên loại súng.", "Đối chiếu vai trò thủy quân.", "Thủy quân thời này rất mạnh."]},
+        {type: "MATCH_EXP", q: "Nối các nội dung trong 'Bình Ngô Đại Cáo' với ý nghĩa tương ứng:", left: ["Như nước Đại Việt ta từ trước", "Vừa rồi nhân nhà Hồ chính sự phiền hà", "Ta đây: Núi Lam Sơn dấy nghĩa", "Xã tắc từ đây vững bền"], right: ["Khẳng định chủ quyền dân tộc", "Vạch trần âm mưu giặc Minh", "Giai đoạn đầu khởi nghĩa khó khăn", "Khát vọng hòa bình muôn đời"], c: {0:0, 1:1, 2:2, 3:3}, hints: ["Mở đầu bản cáo.", "Phần nói về giặc Minh.", "Nói về nguồn gốc cuộc chiến.", "Phần kết thúc bản cáo.", "Nối đoạn văn với thông điệp."]},
+        {type: "MATCH_EXP", q: "Nối các thành tựu khoa học kỹ thuật với tác giả/thời đại:", left: ["Súng Thần Cơ", "Hổ trướng khu cơ", "Toàn thư di tập", "Đại thành toán pháp"], right: ["Hồ Nguyên Trừng", "Đào Duy Từ", "Hải Thượng Lãn Ông", "Lương Thế Vinh"], c: {0:0, 1:1, 2:2, 3:3}, hints: ["Vũ khí hỏa công.", "Sách về nghệ thuật quân sự.", "Bộ sách y học vĩ đại.", "Sách toán học đầu tiên.", "Nối sách với tác giả."]},
+        {type: "MATCH_EXP", q: "Nối các hệ tư tưởng với đặc điểm nổi bật:", left: ["Tam giáo đồng nguyên", "Nho giáo độc tôn", "Phật giáo nhập thế", "Tín ngưỡng đa thần"], right: ["Sự hòa hợp Lý-Trần", "Sự chuyên chế thời Lê Sơ", "Thiền phái Trúc Lâm", "Văn hóa bản địa ĐNA"], c: {0:0, 1:1, 2:2, 3:3}, hints: ["Ba đạo hòa làm một.", "Chỉ dùng Nho học để thi cử.", "Phật giáo gắn liền với bảo vệ nước.", "Thờ nhiều vị thần tự nhiên.", "Nối tư tưởng với biểu hiện."]}
+    ]
+};
+
+const sideQuests = [
+    {q: "Văn minh Đông Nam Á thời cổ đại mang đậm dấu ấn của nền nông nghiệp lúa nước?", a: ["Đúng", "Sai"], c: 0},
+    {q: "Văn hóa Sa Huỳnh ở miền Trung Việt Nam là tiền thân trực tiếp của văn minh Champa?", a: ["Đúng", "Sai"], c: 0},
+    {q: "Kỹ thuật sản xuất đồ đồng Đông Sơn đạt đỉnh cao với vật phẩm tiêu biểu là Trống đồng?", a: ["Đúng", "Sai"], c: 0},
+    {q: "Thời Lý - Trần, Nho giáo giữ vị trí độc tôn và Phật giáo bị hạn chế hoàn toàn?", a: ["Đúng", "Sai"], c: 1},
+    {q: "Văn minh Đại Việt thời Lê sơ không có sự phát triển về nghệ thuật điêu khắc và gốm sứ?", a: ["Đúng", "Sai"], c: 1}
+];
+
+let state = {
+    hp: 3, score: 0, step: 0, lvl: '', questions: [],
+    hints: 5, shards: 0, timer: null,
+    isRisk: false, inv: { freeze: false, shield: false },
+    wrong: [], matched: {}, currentL: null, tfAnswers: {},
+    streak: 0, currentShuffle: [],
+    history: [] // MẢNG LƯU LẠI LỊCH SỬ CHƠI
+};
+
+function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.style.display = 'none');
+    document.getElementById(id).style.display = 'block';
+}
+
+function startGame(h, lvl) {
+    state = {hp: h, lvl: lvl, score: 0, step: 0, hints: 5, shards: 0, streak: 0, inv: {freeze:false, shield:false, half: false}, wrong: [], isRisk: false, tfAnswers: {}, currentShuffle: [], history: []};
+    state.questions = [...db[lvl]].sort(() => Math.random() - 0.5);
+    showScreen('m3');
+    renderQ();
+}
+
+function renderQ() {
+    state.isRisk = false;
+    state.inv.freeze = false;
+    document.getElementById('status-effect').innerText = ""; 
+    document.getElementById('btn-risk').classList.remove('active');
+    if(state.hp <= 0 || state.step >= state.questions.length) return finish();
+    
+    const q = state.questions[state.step];
+    document.getElementById('btn-skip-boss').style.display = q.boss ? 'block' : 'none';
+    document.getElementById('txt-q').innerText = q.q;
+    document.getElementById('txt-hp').innerText = "❤️".repeat(state.hp);
+    document.getElementById('txt-shard').innerText = `💎: ${state.shards}`;
+    document.getElementById('txt-score').innerText = `PTS: ${state.score}`;
+    document.getElementById('hint-display').style.display = 'none';
+    document.getElementById('btn-hint-main').innerText = `🔨 (${state.hints})`;
+
+    const area = document.getElementById('game-area'); area.innerHTML = '';
+
+    if (q.type === "MATCH" || q.type === "MATCH_EXP") {
+        state.matched = {}; state.currentL = null;
+        let html = `<div class="matching-container"><div class="match-col">`;
+        let leftIdx = [0,1,2,3].slice(0, q.left.length).sort(() => Math.random() - 0.5);
+        let rightIdx = [0,1,2,3].slice(0, q.right.length).sort(() => Math.random() - 0.5);
+        leftIdx.forEach(i => html += `<div class="match-item" id="L${i}" onclick="selectL(${i})">${q.left[i]}</div>`);
+        html += `</div><div class="match-col">`;
+        rightIdx.forEach(i => html += `<div class="match-item" id="R${i}" onclick="selectR(${i})">${q.right[i]}</div>`);
+        html += `</div></div>`;
+        area.innerHTML = html;
+        startTimer(90);
+    } else if (q.type === "TF_COMPLEX") {
+        state.tfAnswers = {};
+        let html = `<div class="tf-complex-area">`;
+        q.items.forEach((item, i) => {
+            html += `<div class="tf-row"><span>${item}</span><div class="tf-btns">
+                <button class="tf-btn" id="tf-${i}-t" onclick="setTF(${i}, true)">ĐÚNG</button>
+                <button class="tf-btn" id="tf-${i}-f" onclick="setTF(${i}, false)">SAI</button>
+            </div></div>`;
+        });
+        html += `</div><button class="btn" onclick="checkTF()">XÁC NHẬN ĐÁP ÁN</button>`;
+        area.innerHTML = html;
+        startTimer(90);
+    } else {
+        let indices = q.a.map((_, i) => i);
+        indices.sort(() => Math.random() - 0.5);
+        state.currentShuffle = indices;
+
+        indices.forEach((shuffledIdx) => {
+            const b = document.createElement('button'); 
+            b.className = 'btn'; 
+            b.innerText = q.a[shuffledIdx]; 
+            b.id = "opt-" + shuffledIdx;
+            b.onclick = () => check(shuffledIdx); 
+            area.appendChild(b);
+        });
+        startTimer(15);
+    }
+}
+
+function check(idx) {
+    const q = state.questions[state.step];
+    // LƯU LỊCH SỬ CHO TRẮC NGHIỆM
+    state.history.push({
+        q: q.q,
+        type: 'Q',
+        user: q.a[idx],
+        correct: q.a[q.c],
+        isWin: idx === q.c
+    });
+    processResult(idx === q.c);
+}
+
+function processResult(isCorrect) {
+    const q = state.questions[state.step];
+    const ov = document.getElementById('overlay');
+    ov.style.display = 'flex';
+    clearInterval(state.timer);
+
+    if(isCorrect) {
+        playWin();
+        state.streak++;
+        let streakNeed = state.lvl === 'easy' ? 6 : (state.lvl === 'medium' ? 4 : 3);
+        if(state.streak >= streakNeed) {
+            state.shards++;
+            state.streak = 0;
+            alert("✨ BẠN NHẬN ĐƯỢC 1💎 NHỜ CHUỖI THẮNG!");
+        }
+        let p = q.boss ? 500 : (state.lvl === 'easy' ? 150 : 200);
+        if(state.isRisk) p *= 3;
+        state.score += p;
+        ov.innerHTML = `<h1 style="color:var(--green)">DỮ LIỆU CHÍNH XÁC</h1>`;
+        setTimeout(() => { ov.style.display = 'none'; state.step++; renderQ(); }, 1000);
+    } else {
+        playLose();
+        state.streak = 0;
+        if(state.inv.shield) {
+            state.inv.shield = false;
+            // Xóa lịch sử sai vừa lưu nếu có khiên (vì được làm lại)
+            if(q.type !== "MATCH_EXP" && q.type !== "TF_COMPLEX") state.history.pop();
+            alert("🛡️ KHIÊN BẢO VỆ ĐÃ KÍCH HOẠT!");
+            ov.style.display = 'none';
+            renderQ();
+        } else {
+            if(state.isRisk) state.hp = 0; else state.hp--;
+            ov.innerHTML = `<h1 style="color:var(--red)">DỮ LIỆU SAI LỆCH!</h1>`;
+            state.wrong.push(q); state.step++;
+            setTimeout(() => { ov.style.display = 'none'; if(state.hp <= 0) finish(); else renderQ(); }, 1500);
+        }
+    }
+}
+
+function finish() {
+    showScreen('m4');
+    document.getElementById('end-title').innerText = state.hp <= 0 ? "GAME OVER" : "TRUY XUẤT THÀNH CÔNG";
+    document.getElementById('res-score').innerText = `PTS: ${state.score}`;
+    
+    // RENDER NHẬT KÝ CHI TIẾT
+    const histBox = document.getElementById('history-box');
+    let histHTML = "";
+    state.history.forEach((h, index) => {
+        histHTML += `<div class="history-card">
+            <span class="history-q">${index + 1}. ${h.q}</span>
+            <div class="history-detail">`;
+        
+        if(h.type === 'Q') {
+            histHTML += `• Bạn chọn: <span class="${h.isWin ? 'tag-correct' : 'tag-wrong'}">${h.user}</span><br>`;
+            if(!h.isWin) histHTML += `• Đáp án đúng: <span class="tag-correct">${h.correct}</span>`;
+        } else if(h.type === 'TF') {
+            histHTML += `<div style="margin-left: 10px;">`;
+            h.details.forEach(d => {
+                histHTML += `• ${d.item}: <span class="${d.isWin ? 'tag-correct' : 'tag-wrong'}">${d.user ? 'Đúng' : 'Sai'}</span> (Đáp án: ${d.correct ? 'Đúng' : 'Sai'})<br>`;
+            });
+            histHTML += `</div>`;
+        } else if(h.type === 'MATCH') {
+            histHTML += `<div class="match-review-grid">`;
+            h.details.forEach(d => {
+                histHTML += `<div style="border-bottom:1px solid #444; padding:2px">${d.left}</div>
+                             <div style="border-bottom:1px solid #444; padding:2px; color:var(--green)">➔ ${d.right}</div>`;
+            });
+            histHTML += `</div><div style="margin-top:5px;" class="${h.isWin ? 'tag-correct' : 'tag-wrong'}">${h.isWin ? 'Ghép đúng hoàn toàn' : 'Ghép sai'}</div>`;
+        }
+        
+        histHTML += `</div></div>`;
+    });
+    histBox.innerHTML = histHTML || "<p>Chưa có dữ liệu truy xuất.</p>";
+
+    const summary = document.getElementById('wrong-summary');
+    const advice = document.getElementById('study-advice');
+    const nav = document.getElementById('nav-options'); nav.innerHTML = '';
+    summary.innerText = `Các lỗ hổng kiến thức (${state.wrong.length}):`;
+    advice.innerText = state.wrong.length > 2 ? "Hãy nghiên cứu thêm tài liệu lịch sử!" : "Kiến thức của bạn rất tuyệt vời!";
+    if(state.lvl === 'easy') {
+        nav.innerHTML = `<button class="btn nav-btn" onclick="startGame(3, 'medium')">CHIẾN BINH</button>
+                         <button class="btn nav-btn" onclick="startGame(5, 'hard')">TỬ THÙ / BOSS</button>`;
+    } else {
+        nav.innerHTML = `<button class="btn nav-btn" onclick="startGame(3, 'easy')">THÁM HIỂM</button>`;
+    }
+}
+
+function useHint() {
+    const q = state.questions[state.step];
+    if(state.hints > 0) {
+        document.getElementById('hint-display').innerHTML = `<b>💡 GỢI Ý:</b> ${q.hints[4 - (state.hints-1)%5] || q.hints[0]}`;
+        document.getElementById('hint-display').style.display = 'block';
+        state.hints--;
+        document.getElementById('btn-hint-main').innerText = `🔨 (${state.hints})`;
+    } else {
+        const sq = sideQuests[Math.floor(Math.random() * sideQuests.length)];
+        const ov = document.getElementById('overlay'); ov.style.display = 'flex';
+        ov.innerHTML = `<h3>THỬ THÁCH NẠP GỢI Ý</h3><p>${sq.q}</p>
+        <button class="btn" onclick="checkSQ(0,${sq.c})">${sq.a[0]}</button>
+        <button class="btn" onclick="checkSQ(1,${sq.c})">${sq.a[1]}</button>`;
+    }
+}
+
+function checkSQ(idx, correct) {
+    if(idx === correct) { state.hints = 1; alert("Nạp thành công 1 búa!"); }
+    else { alert("Sai rồi!"); }
+    document.getElementById('overlay').style.display = 'none';
+}
+
+function startTimer(sec) {
+    clearInterval(state.timer); let tl = sec;
+    const bar = document.getElementById('timer-bar');
+    state.timer = setInterval(() => {
+        if(!state.inv.freeze) {
+            tl -= 0.1; bar.style.width = (tl / sec * 100) + "%";
+            if(tl <= 0) { 
+                clearInterval(state.timer); 
+                // Lưu lịch sử hết thời gian
+                state.history.push({ q: state.questions[state.step].q, type: 'Q', user: 'Hết thời gian', correct: '...', isWin: false });
+                processResult(false); 
+            }
+        }
+    }, 100);
+}
+
+function setTF(row, val) {
+    state.tfAnswers[row] = val;
+    document.getElementById(`tf-${row}-t`).classList.toggle('active', val === true);
+    document.getElementById(`tf-${row}-f`).classList.toggle('active', val === false);
+}
+
+function checkTF() {
+    const q = state.questions[state.step];
+    let correct = true;
+    let details = [];
+    for(let i=0; i<q.items.length; i++) {
+        let isRowCorrect = state.tfAnswers[i] === q.c[i];
+        details.push({ item: q.items[i], user: state.tfAnswers[i], correct: q.c[i], isWin: isRowCorrect });
+        if(!isRowCorrect) correct = false;
+    }
+    state.history.push({ q: q.q, type: 'TF', details: details, isWin: correct });
+    processResult(correct);
+}
+
+function selectL(i) {
+    state.currentL = i;
+    document.querySelectorAll('.match-col:first-child .match-item').forEach(el => el.classList.remove('selected'));
+    document.getElementById('L'+i).classList.add('selected');
+}
+function selectR(i) {
+    if(state.currentL === null) return;
+    const q = state.questions[state.step];
+    if(q.c[state.currentL] === i) {
+        document.getElementById('L'+state.currentL).classList.add('done');
+        document.getElementById('R'+i).classList.add('done');
+        state.matched[state.currentL] = true;
+        if(Object.keys(state.matched).length === q.left.length) {
+            // LƯU LỊCH SỬ NỐI KHI THẮNG
+            let matchDetails = [];
+            for(let key in q.c) {
+                matchDetails.push({ left: q.left[key], right: q.right[q.c[key]] });
+            }
+            state.history.push({ q: q.q, type: 'MATCH', details: matchDetails, isWin: true });
+            setTimeout(() => processResult(true), 300);
+        }
+    } else {
+        // LƯU LỊCH SỬ NỐI KHI SAI
+        let matchDetails = [];
+        for(let key in q.c) { matchDetails.push({ left: q.left[key], right: q.right[q.c[key]] }); }
+        state.history.push({ q: q.q, type: 'MATCH', details: matchDetails, isWin: false });
+        processResult(false);
+    }
+}
+
+function toggleRisk() {
+    state.isRisk = !state.isRisk;
+    const btn = document.getElementById('btn-risk');
+    if(state.isRisk) btn.classList.add('active'); else btn.classList.remove('active');
+}
+
+function buyItem(type) {
+    let cost = (type === 'shield') ? 1000 : (type === 'half' ? 900 : 500);
+    if(state.score >= cost) {
+        state.score -= cost;
+        document.getElementById('txt-score').innerText = `PTS: ${state.score}`;
+        if(type === 'half') { 
+            const q = state.questions[state.step];
+            if(!q.type || q.type === "Q") {
+                let count = 0;
+                for(let i=0; i<4; i++) {
+                    if(i !== q.c && count < 2) {
+                        const opt = document.getElementById("opt-"+i);
+                        if(opt) { opt.style.opacity = "0.2"; opt.disabled = true; }
+                        count++;
+                    }
+                }
+            }
+        } 
+        else { 
+            state.inv[type] = true; 
+            document.getElementById('status-effect').innerText = `KÍCH HOẠT: ${type.toUpperCase()}`; 
+        }
+    } else alert("Không đủ PTS!");
+}
+
+function useDiamond(type) {
+    if(type === 'revive' && state.shards >= 2) {
+        state.shards -= 2; state.hp = 3;
+        document.getElementById('txt-shard').innerText = `💎: ${state.shards}`;
+        showScreen('m3'); renderQ();
+    } else if(type === 'skip' && state.shards >= 1) {
+        state.shards -= 1; state.step++; 
+        state.history.push({ q: "Đã dùng Kim cương bỏ qua Boss", type: 'Q', user: 'SKIP', correct: 'SKIP', isWin: true });
+        document.getElementById('txt-shard').innerText = `💎: ${state.shards}`;
+        alert("Đã vượt qua Boss!");
+        renderQ();
+    } else { alert("Cần thêm 💎!"); }
+}
+</script>
+</body>
+</html>
